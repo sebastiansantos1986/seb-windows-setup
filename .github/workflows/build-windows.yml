@@ -1,0 +1,44 @@
+name: Build Forcepoint OOBE v2 (Windows)
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run_bootstrapper:
+        description: "Set ForcepointSetup bootstrapper to launch --dry-run (testing only)"
+        required: false
+        default: false
+        type: boolean
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET 8 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Toggle bootstrapper dry-run if requested
+        if: ${{ inputs.dry_run_bootstrapper }}
+        shell: pwsh
+        run: |
+          $p = "ForcepointSetup/Program.cs"
+          (Get-Content $p -Raw) -replace 'DryRunForTesting\s*=\s*false', 'DryRunForTesting = true' | Set-Content $p -NoNewline
+
+      - name: Build x64, ARM64, and Bootstrapper
+        shell: pwsh
+        run: |
+          if ("${{ inputs.dry_run_bootstrapper }}" -eq "true") {
+            .\Build-All.ps1 -AllowDryRun -AllowWriteSas
+          } else {
+            .\Build-All.ps1 -AllowWriteSas
+          }
+
+      - name: Upload deploy artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ForcepointOOBE-v2-deploy
+          path: deploy/
+          retention-days: 14

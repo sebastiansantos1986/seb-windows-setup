@@ -1,0 +1,11 @@
+<Project>
+  <PropertyGroup>
+    <Authors>Sebastian Santos</Authors>
+    <Company>Forcepoint</Company>
+    <Product>Forcepoint Windows Setup Assistant</Product>
+    <Description>Architecture-aware Windows onboarding and application deployment assistant.</Description>
+    <Copyright>Copyright © 2026 Sebastian Santos</Copyright>
+    <RepositoryType>git</RepositoryType>
+  </PropertyGroup>
+</Project>
+

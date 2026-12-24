@@ -1,0 +1,66 @@
+# ================================================================
+# Windows Setup Assistant v2 — Core Configuration
+# Author: Sebastian Santos | Forcepoint IT
+# Ticket: UXE-3987
+# ================================================================
+
+companyName: Forcepoint
+emailDomain: forcepoint.com
+
+# Forcepoint Theme:
+#   forcepoint-teal-dark (default)
+#   forcepoint-carbon
+#   forcepoint-aurora
+#   forcepoint-light
+theme: forcepoint-teal-dark
+allowThemeSwitch: true
+
+logoImage: logo.png
+promptHardware: true
+preFlightCountdownSeconds: 6
+hardwareOption1Label: HP Laptop (Intel x64)
+hardwareOption2Label: Surface Laptop (ARM64)
+
+# Azure Blob Storage READ+LIST SAS URL (recommended: sp=rl only!)
+# Keep admin upload/write SAS separate in sync-secrets.local.yaml or env FORCEPOINT_OOBE_ADMIN_SAS.
+blobContainerUrl: "https://fpoobepackages.blob.core.windows.net/packages?sv=2024-11-04&ss=bfqt&srt=sco&sp=rl&se=2028-12-29T23:43:49Z&st=2026-03-31T14:28:49Z&spr=https&sig=REDACTED"
+
+# Optional: fetch latest apps.yaml from Blob Storage (falls back to bundled apps.yaml if empty/offline)
+remoteAppsYamlPath: ""
+
+# Bundled apps list file
+appsFile: apps.yaml
+
+# Default corporate desktop wallpaper (applied once as a user preference so users CAN change it later!)
+wallpaper:
+  enabled: true
+  imageFile: wallpaper.jpg
+  blobPath: ""
+  style: Fill
+
+# Interactive Post-Install Setup Helper (Taskbar Pinner + Date/Time/Location + Outlook & Teams Sign-In)
+setupHelper:
+  enabled: true
+  showTaskbarPinner: true
+  showTimeLocation: true
+  showSignIn: true
+  autoEnableLocationAndTimeZone: true
+  recommendedPins:
+    - chrome
+    - outlook
+    - teams
+    - word
+    - excel
+    - powerpoint
+    - intune
+
+updatePolicy:
+  enabled: false
+  windowsUpdates: false
+  driverUpdates: false
+  hp:
+    downloadUrl: "https://hpia.hpcloud.hp.com/downloads/hpia/hp-hpia-5.3.3.exe"
+    silentArgs: "/Operation:Analyze /Action:Install /Silent /SoftpaqDownloadFolder:{tempDir} /ReportFolder:{tempDir} /Category:Drivers,BIOS /Selection:All /NonInteractive"
+  surface:
+    downloadUrl: ""
+    silentArgs: "/quiet /norestart"

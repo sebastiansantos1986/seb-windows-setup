@@ -1,0 +1,139 @@
+# ================================================================
+# Windows Setup Assistant v2 — Apps Configuration
+# Author: Sebastian Santos | Forcepoint IT
+# Ticket: UXE-3987
+#
+# SECURITY NOTE:
+#   Replace placeholder enrollment tokens below (or supply via {env:VAR}
+#   or companion files in Azure Blob) before building your production package.
+# ================================================================
+
+applications:
+
+  # ── DIRECT / WINGET APPS ──────────────────────────────────────
+
+  - name: Google Chrome
+    description: Web browser
+    icon: Google-Chrome.png
+    # Use Google's official Enterprise MSI directly to avoid winget hash drift.
+    installMethod: download
+    downloadUrl: "https://dl.google.com/dl/chrome/install/googlechromestandaloneenterprise64.msi"
+    silentArgs: "/qn /norestart"
+    detectInstalledName: "Google Chrome"
+    required: false
+    defaultSelected: true
+
+  - name: Microsoft Teams
+    description: Collaboration platform
+    icon: Microsoft-Teams.png
+    installMethod: winget
+    wingetId: Microsoft.Teams
+    detectInstalledName: "MSTeams"
+    required: false
+    defaultSelected: true
+
+  - name: Zoom
+    description: Video conferencing
+    icon: Zoom.png
+    installMethod: winget
+    wingetId: Zoom.Zoom
+    detectInstalledName: "Zoom Workplace"
+    required: false
+    defaultSelected: true
+
+  # ── AZURE BLOB APPS ───────────────────────────────────────────
+
+  - name: Druva inSync
+    description: Endpoint backup and data governance
+    installMethod: blob
+    detectInstalledName: "Druva inSync"
+    blobFolder: "X64 Intel/Druva"
+    blobFolderArm64: "ARM64/Druva"
+    versionDiscovery: true
+    blobMainFile: "inSync.msi"
+    blobMainPattern: "*.msi"
+    # Replace placeholder token with your rotated production TOKENV4 (or {cid_file}/{args_file})
+    silentArgs: '/qn SERVERLIST="cloud.druva.com:443" TOKENV4="REPLACE_WITH_DRUVA_TOKENV4"'
+    required: true
+    defaultSelected: true
+
+  - name: CrowdStrike Falcon Sensor
+    description: Endpoint security
+    icon: CrowdStrike.png
+    installMethod: blob
+    detectInstalledName: "CrowdStrike Windows Sensor"
+    blobFolder: "X64 Intel/FalconSensor_Windows"
+    blobFolderArm64: "ARM64/FalconSensor_Windows"
+    versionDiscovery: true
+    blobMainFile: "FalconSensor_Windows.exe"
+    blobMainPattern: "*.exe"
+    blobCompanionPatterns:
+      - "*.txt"
+    silentArgs: "/install /quiet /norestart CID={cid_file} ProvNoWait=1"
+    required: true
+    defaultSelected: true
+
+  - name: VPN Client
+    description: Secure VPN connectivity
+    iconArm64: Cisco-Secure-Client.png
+    installMethod: blob
+    detectInstalledName: "Forcepoint VPN Client"
+    blobFolder: "X64 Intel/VPN Client/VPN Client"
+    blobFolderArm64: "ARM64/cisco-secure-client-win-arm64-5.1.7.80-predeploy-k9"
+    versionDiscovery: true
+    blobMainFile: "Forcepoint-VPN-Client.exe"
+    blobMainPattern: "*.exe"
+    blobMainFileArm64: "cisco-secure-client-win-arm64-5.1.7.80-core-vpn-predeploy-k9.msi"
+    blobMainPatternArm64: "*.msi"
+    silentArgs: "/quiet /norestart"
+    requiresReboot: true
+    required: true
+    defaultSelected: true
+
+  - name: Forcepoint DSE
+    supportedArchitectures: ["x64"]
+    version: "30.9.737"
+    description: Data security and endpoint protection agent
+    installMethod: blob
+    detectInstalledName: "Forcepoint Agent"
+    detectServiceNames: ["WSDLP", "FPSERV", "WSTS", "WSPXY"]
+    blobFolder: "X64 Intel/Forcepoint_Agent_Windows_30.8.625"
+    blobFolderArm64: "ARM64/Forcepoint_Agent_Windows_30.8.625"
+    versionDiscovery: true
+    blobMainFile: "Installer.exe"
+    blobCompanionPatterns:
+      - "*.cer"
+      - "*.xml"
+      - "*.json"
+    silentArgs: "/quiet /norestart"
+    required: true
+    defaultSelected: true
+
+  - name: Freshservice Agent
+    description: IT asset management and ticketing agent
+    icon: Freshservice.png
+    installMethod: blob
+    detectInstalledName: "Freshservice Discovery Agent"
+    blobFolder: "X64 Intel/fs-windows-agent-3.10.0"
+    blobFolderArm64: "ARM64/fs-windows-agent-3.10.0"
+    versionDiscovery: true
+    blobMainFile: "fs-windows-agent.msi"
+    blobMainPattern: "*.msi"
+    # Replace placeholder token with your rotated Freshservice REGISTRATIONTOKEN
+    silentArgs: '/qn /norestart ACTION=INSTALL ALLUSERS=1 TARGETDIR="C:\Program Files (x86)\Freshdesk\Freshservice Discovery Agent\" REGISTRATIONTOKEN="REPLACE_WITH_FRESHSERVICE_JWT"'
+    required: true
+    defaultSelected: true
+
+  - name: BeyondTrust Privilege Management Package Manager
+    description: Privilege management and application control
+    version: "25.8.840"
+    installMethod: blob
+    detectInstalledName: "BeyondTrust Privilege Management Package Manager"
+    blobFolder: "X64 Intel/BeyondTrustPMC"
+    blobFolderArm64: "ARM64/BeyondTrustPMC"
+    versionDiscovery: true
+    blobMainFile: "Install.ps1"
+    blobMainPattern: "*.ps1"
+    silentArgs: ""
+    required: true
+    defaultSelected: true

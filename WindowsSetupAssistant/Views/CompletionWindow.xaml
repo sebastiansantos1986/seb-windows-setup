@@ -1,0 +1,148 @@
+<Window x:Class="WindowsSetupAssistant.Views.CompletionWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Setup Complete"
+        Width="760" Height="640"
+        WindowStartupLocation="CenterScreen"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        ResizeMode="NoResize"
+        Topmost="True">
+
+    <Border Background="#FF0B0F2B"
+            BorderBrush="{StaticResource BorderBrush}"
+            BorderThickness="1"
+            CornerRadius="12"
+            ClipToBounds="True"
+            Margin="10">
+        <Border.Effect>
+            <DropShadowEffect Color="#000000" BlurRadius="20" ShadowDepth="0" Opacity="0.6"/>
+        </Border.Effect>
+
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <!-- ============ BANNER ============ -->
+            <Border Grid.Row="0" ClipToBounds="True"
+                    CornerRadius="12,12,0,0">
+                <Border.Background>
+                    <SolidColorBrush Color="#0D1B3E"/>
+                </Border.Background>
+                <Image x:Name="BannerImage"
+                       Height="140"
+                       Stretch="UniformToFill"
+                       HorizontalAlignment="Stretch"
+                       VerticalAlignment="Center"
+                       RenderOptions.BitmapScalingMode="HighQuality"/>
+            </Border>
+
+            <!-- ============ CONTENT ============ -->
+            <Grid Grid.Row="1" Margin="24,14,24,18">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <!-- Success header -->
+                <StackPanel Grid.Row="0" HorizontalAlignment="Center" Margin="0,4,0,12">
+                    <Border Width="46" Height="46" CornerRadius="23"
+                            Background="#0D2818" BorderBrush="{StaticResource AccentGreenBrush}"
+                            BorderThickness="2" HorizontalAlignment="Center" Margin="0,0,0,14">
+                        <TextBlock Text="&#x2713;" FontSize="22" FontWeight="Bold"
+                                   Foreground="{StaticResource AccentGreenBrush}"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <TextBlock Text="Setup Complete" FontSize="20" FontWeight="SemiBold"
+                               Foreground="{StaticResource TextPrimaryBrush}" HorizontalAlignment="Center"/>
+                    <TextBlock Text="Your device is ready to use" FontSize="12"
+                               Foreground="{StaticResource TextSecondaryBrush}"
+                               HorizontalAlignment="Center" Margin="0,5,0,0"/>
+                </StackPanel>
+
+                <Rectangle Grid.Row="1" Height="1" Fill="{StaticResource BorderBrush}" Margin="0,0,0,10"/>
+
+                <!-- Two cards side by side -->
+                <Grid Grid.Row="2" Margin="0,0,0,12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="14"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <!-- LEFT: Computer Info -->
+                    <Border Grid.Column="0" Background="{StaticResource BgPanelBrush}"
+                            CornerRadius="8" Padding="14,10"
+                            BorderBrush="{StaticResource BorderBrush}" BorderThickness="1">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
+
+                            <!-- Card Header -->
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                                <Border Width="28" Height="28" CornerRadius="6"
+                                        Background="#162040" Margin="0,0,10,0">
+                                    <TextBlock Text="&#xE7F4;" FontFamily="Segoe MDL2 Assets"
+                                               FontSize="14" Foreground="{StaticResource AccentCyanBrush}"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <TextBlock Text="Computer Info" FontSize="15" FontWeight="SemiBold"
+                                           Foreground="{StaticResource TextPrimaryBrush}"
+                                           VerticalAlignment="Center"/>
+                            </StackPanel>
+
+                            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                                <StackPanel x:Name="ComputerInfoPanel"/>
+                            </ScrollViewer>
+                        </Grid>
+                    </Border>
+
+                    <!-- RIGHT: User Info -->
+                    <Border Grid.Column="2" Background="{StaticResource BgPanelBrush}"
+                            CornerRadius="8" Padding="14,10"
+                            BorderBrush="{StaticResource BorderBrush}" BorderThickness="1">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
+
+                            <!-- Card Header -->
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                                <Border Width="28" Height="28" CornerRadius="6"
+                                        Background="#162040" Margin="0,0,10,0">
+                                    <TextBlock Text="&#xE77B;" FontFamily="Segoe MDL2 Assets"
+                                               FontSize="14" Foreground="{StaticResource AccentCyanBrush}"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <TextBlock Text="User Info" FontSize="15" FontWeight="SemiBold"
+                                           Foreground="{StaticResource TextPrimaryBrush}"
+                                           VerticalAlignment="Center"/>
+                            </StackPanel>
+
+                            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                                <StackPanel x:Name="UserInfoPanel"/>
+                            </ScrollViewer>
+                        </Grid>
+                    </Border>
+                </Grid>
+
+                <!-- Reboot banner — shown when any app requires restart -->
+                <StackPanel Grid.Row="3">
+                    <!-- Placeholder keeps layout stable when banner is hidden -->
+                    <Border x:Name="RebootBannerPlaceholder" Height="0"/>
+                    <StackPanel x:Name="RebootBannerContainer" Visibility="Collapsed" Margin="0,0,0,12"/>
+                    <Button Content="Close" Style="{StaticResource PrimaryButton}"
+                            Width="160" HorizontalAlignment="Center" Click="Close_Click"/>
+                </StackPanel>
+            </Grid>
+        </Grid>
+    </Border>
+</Window>
