@@ -9,6 +9,7 @@
 This is the clean, decluttered **v2** upgrade of Sebastian Santos's **Forcepoint Windows Setup Assistant** (`.NET 8 WPF` + `ForcepointSetup` Intune bootstrapper + `launch-oobe.ps1` + `ServiceUI.exe`).
 
 - Built on macOS where WPF (`<UseWPF>true</UseWPF>`) cannot compile.
+- Visual reference screenshots of every target v2 screen are committed under `docs/screenshots/` (`01-welcome.png` through `07-theme-light.png`) so you can compare the live WPF UI against the approved design.
 - Static XML/XAML/resource/handler/brace/icon/YAML checks all passed with **0 errors**, **but it has NOT been compiled with `dotnet publish` on Windows yet** — your first job on Windows is to build and run a `--dry-run` test!
 
 ---

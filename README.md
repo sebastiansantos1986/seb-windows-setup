@@ -5,6 +5,29 @@ Created by **Sebastian Santos**.
 Forcepoint Windows Setup Assistant v2 is a .NET 8 WPF onboarding application for
 Windows 10/11 (x64 & ARM64) devices deployed through Microsoft Intune.
 
+## End-User Experience
+
+### 1. Welcome
+![Welcome Screen](docs/screenshots/01-welcome.png)
+
+### 2. Pre-Flight & Hardware System Check
+![Pre-Flight System Check](docs/screenshots/02-preflight.png)
+
+### 3. Software Deployment (with Vendor Icons & Collapsible Logs)
+![Software Deployment](docs/screenshots/03-deployment.png)
+
+### 4. Interactive Quick Setup Helper (Taskbar Pinner + Time/Location + Outlook & Teams)
+![Quick Setup Helper](docs/screenshots/04-setup-helper.png)
+
+### 5. In-App Failure Recovery (Retry Failed Apps)
+![Retry Failed Apps](docs/screenshots/05-retry-recovery.png)
+
+### 6. Setup Complete Summary
+![Setup Complete](docs/screenshots/06-setup-complete.png)
+
+### Optional Light Theme (`theme: forcepoint-light`)
+![Forcepoint Light Theme](docs/screenshots/07-theme-light.png)
+
 ## What's New in v2
 
 - **Forcepoint Theme Engine (`config.yaml` → `theme`)**:
