@@ -1,0 +1,91 @@
+<Window x:Class="WindowsSetupAssistant.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Forcepoint Windows Setup Assistant"
+        WindowStyle="None"
+        Background="{DynamicResource BgDarkBrush}"
+        ResizeMode="NoResize"
+        Topmost="True">
+
+    <Grid>
+        <!-- Theme / Desktop blur backdrop -->
+        <Border x:Name="BlurBackground" Background="{DynamicResource BgDarkBrush}"/>
+
+        <Grid Margin="20,16,20,14">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <!-- Top Bar: Stepper Pill (center) + Quick Theme Switcher (top-right) -->
+            <Grid Grid.Row="0" Margin="0,0,0,12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="160"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="160"/>
+                </Grid.ColumnDefinitions>
+
+                <Border Grid.Column="1"
+                        HorizontalAlignment="Center"
+                        Background="{DynamicResource BgPanelLightBrush}"
+                        BorderBrush="{DynamicResource BorderBrush}"
+                        BorderThickness="1"
+                        CornerRadius="16"
+                        Padding="14,6">
+                    <StackPanel x:Name="StepperPanel" Orientation="Horizontal" VerticalAlignment="Center"/>
+                </Border>
+
+                <Button x:Name="ThemeSwitchButton"
+                        Grid.Column="2"
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Center"
+                        Cursor="Hand"
+                        Click="ThemeSwitch_Click"
+                        Background="Transparent"
+                        BorderThickness="0">
+                    <Button.Template>
+                        <ControlTemplate TargetType="Button">
+                            <Border Background="{DynamicResource BgPanelLightBrush}"
+                                    BorderBrush="{DynamicResource BorderBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="14"
+                                    Padding="10,5">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Ellipse Width="8" Height="8" Fill="{DynamicResource PrimaryBrush}" Margin="0,0,6,0"/>
+                                    <TextBlock x:Name="ThemeLabelText"
+                                               Text="FP Teal"
+                                               FontSize="11"
+                                               FontWeight="SemiBold"
+                                               Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                </StackPanel>
+                            </Border>
+                        </ControlTemplate>
+                    </Button.Template>
+                </Button>
+            </Grid>
+
+            <!-- Active Page Content -->
+            <ContentControl x:Name="PageContent" Grid.Row="1"/>
+
+            <!-- Subtle Footer Meta Bar -->
+            <Grid Grid.Row="2" Margin="8,10,8,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="FooterStatusText"
+                           Grid.Column="0"
+                           FontSize="11"
+                           Foreground="{DynamicResource TextMutedBrush}"
+                           VerticalAlignment="Center"/>
+                <TextBlock Grid.Column="1"
+                           Text="IT Controls: Ctrl+Shift+F12 Minimize · Ctrl+Shift+Q Exit"
+                           FontFamily="Consolas"
+                           FontSize="11"
+                           Foreground="{DynamicResource TextMutedBrush}"
+                           VerticalAlignment="Center"/>
+            </Grid>
+        </Grid>
+    </Grid>
+</Window>

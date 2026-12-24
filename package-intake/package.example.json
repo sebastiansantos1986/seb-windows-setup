@@ -1,0 +1,18 @@
+{
+  "name": "Example Application",
+  "description": "Description shown in the setup assistant",
+  "version": "1.0.0",
+  "silentArgs": "/quiet /norestart",
+  "required": false,
+  "defaultSelected": true,
+  "architectures": {
+    "x64": {
+      "blobFolder": "X64 Intel/ExampleApplication",
+      "installer": "ExampleSetup.exe"
+    },
+    "arm64": {
+      "blobFolder": "ARM64/ExampleApplication",
+      "installer": "ExampleSetupARM64.exe"
+    }
+  }
+}

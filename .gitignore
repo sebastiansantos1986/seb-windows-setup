@@ -1,0 +1,9 @@
+bin/
+obj/
+dist/
+deploy/
+intunewin/
+release-output/
+.vs/
+*.user
+sync-secrets.local.yaml

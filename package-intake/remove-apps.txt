@@ -1,0 +1,3 @@
+# Put one exact application name per line below this comment.
+# The sync script will ask before deleting its Blob folders and config entry.
+
