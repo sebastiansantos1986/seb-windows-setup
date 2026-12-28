@@ -18,7 +18,7 @@ namespace WindowsSetupAssistant.Helpers
         /// Captures the entire screen, applies a gaussian blur, and overlays a dark tint.
         /// Returns an ImageBrush suitable for a WPF background.
         /// </summary>
-        internal static ImageBrush CaptureAndBlur(int blurRadius = 25, byte tintAlpha = 180)
+        internal static ImageBrush CaptureAndBlur(int blurRadius = 25, byte tintAlpha = 210, System.Drawing.Color? tintColor = null)
         {
             // Capture screen
             int width = (int)SystemParameters.VirtualScreenWidth;
@@ -37,10 +37,11 @@ namespace WindowsSetupAssistant.Helpers
             ApplyBoxBlur(bmp, blurRadius / 3);
             ApplyBoxBlur(bmp, blurRadius / 3);
 
-            // Apply dark tint overlay
+            // Apply dark Forcepoint tint overlay (default #071926)
+            var baseColor = tintColor ?? System.Drawing.Color.FromArgb(7, 25, 38);
             using (var g = Graphics.FromImage(bmp))
             {
-                using var tintBrush = new SolidBrush(System.Drawing.Color.FromArgb(tintAlpha, 240, 240, 245));
+                using var tintBrush = new SolidBrush(System.Drawing.Color.FromArgb(tintAlpha, baseColor.R, baseColor.G, baseColor.B));
                 g.FillRectangle(tintBrush, 0, 0, width, height);
             }
 

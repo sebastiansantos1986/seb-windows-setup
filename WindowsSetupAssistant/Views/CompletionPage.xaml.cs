@@ -261,7 +261,10 @@ namespace WindowsSetupAssistant.Views
                 AddRow(UserInfoPanel, "Username", formattedUsername);
                 AddRow(UserInfoPanel, "Work Email", $"{formattedUsername}@{emailDomain}", ThemeService.ParseColor(p.Primary));
                 AddRow(UserInfoPanel, "Time Zone", TimeZoneInfo.Local.DisplayName);
-                AddRow(UserInfoPanel, "Completion Status", _mainWindow.DeploymentSucceeded ? "OOBEComplete.flag recorded" : "Pending retry");
+                AddRow(UserInfoPanel, "Completion Status",
+                    _dryRun
+                        ? "Dry Run (marker not written)"
+                        : _mainWindow.DeploymentSucceeded ? "OOBEComplete.flag recorded" : "Pending retry");
             }
             catch (Exception ex)
             {

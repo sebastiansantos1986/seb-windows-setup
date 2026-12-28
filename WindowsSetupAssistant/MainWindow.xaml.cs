@@ -11,7 +11,6 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
-using WindowsSetupAssistant.Helpers;
 using WindowsSetupAssistant.Models;
 using WindowsSetupAssistant.Services;
 using WindowsSetupAssistant.Views;
@@ -36,7 +35,6 @@ namespace WindowsSetupAssistant
         private int _currentStepIndex = 0;
         private AppConfig _config = new();
         private bool _allowClose = false;
-        private ImageBrush? _blurBrush;
 
         public List<SelectableApp> SelectedApps { get; set; } = new();
         public List<DeploymentItem> LastDeploymentItems { get; set; } = new();
@@ -66,13 +64,7 @@ namespace WindowsSetupAssistant
             LoadConfig();
             ThemeService.ApplyTheme(_config.Theme);
             ThemeService.ThemeChanged += OnThemeChanged;
-
-            bool runningAsSystem = InteractiveUserService.IsSystemProcess();
-            if (!runningAsSystem && !ThemeService.Current.IsLight)
-            {
-                try { _blurBrush = DesktopBlur.CaptureAndBlur(blurRadius: 80, tintAlpha: 200); }
-                catch { }
-            }
+            ApplyWindowBackdrop(ThemeService.Current);
 
             ThemeSwitchButton.Visibility = _config.AllowThemeSwitch ? Visibility.Visible : Visibility.Collapsed;
             UpdateFooterMeta();
@@ -126,18 +118,12 @@ namespace WindowsSetupAssistant
 
         private void ApplyWindowBackdrop(ThemePalette palette)
         {
-            if (_blurBrush != null && !palette.IsLight)
-            {
-                BlurBackground.Background = _blurBrush;
-            }
-            else
-            {
-                var grad = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(1, 1) };
-                grad.GradientStops.Add(new GradientStop(ThemeService.ParseColor(palette.BannerStart), 0.0));
-                grad.GradientStops.Add(new GradientStop(ThemeService.ParseColor(palette.BgDark), 0.55));
-                grad.GradientStops.Add(new GradientStop(ThemeService.ParseColor(palette.BannerEnd), 1.0));
-                BlurBackground.Background = grad;
-            }
+            var grad = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(1, 1) };
+            grad.GradientStops.Add(new GradientStop(ThemeService.ParseColor(palette.BannerStart), 0.0));
+            grad.GradientStops.Add(new GradientStop(ThemeService.ParseColor(palette.BgDark), 0.55));
+            grad.GradientStops.Add(new GradientStop(ThemeService.ParseColor(palette.BannerEnd), 1.0));
+            grad.Freeze();
+            BlurBackground.Background = grad;
         }
 
         private void UpdateThemeButtonLabel()

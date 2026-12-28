@@ -1,4 +1,4 @@
-# =============================================================
+﻿# =============================================================
 # Build-DryRun.ps1
 # One-click Windows helper: ensures .NET 8 SDK is installed,
 # builds ForcepointOOBE v2, and launches a safe --dry-run test.
@@ -65,9 +65,11 @@ if ($LASTEXITCODE -ne 0) {
 if ($LaunchAfterBuild) {
     $arch = if ($env:PROCESSOR_ARCHITECTURE -eq "ARM64") { "arm64" } else { "x64" }
     $exe = Join-Path $root "deploy\$arch\WindowsSetupAssistant.exe"
+    if (-not (Test-Path -LiteralPath $exe)) {
+        Write-Error "Expected binary not found: $exe"
+        exit 1
+    }
     Write-Host ""
-    Write-Host "Clearing local dry-run markers and launching ($arch)..." -ForegroundColor Green
-    Remove-Item "$env:LOCALAPPDATA\Forcepoint\OOBEComplete.flag" -ErrorAction SilentlyContinue
-    Remove-Item "C:\ProgramData\Forcepoint\OOBE\OOBEComplete.flag" -ErrorAction SilentlyContinue
+    Write-Host "Launching safe dry-run ($arch) - existing OOBEComplete.flag is ignored and untouched..." -ForegroundColor Green
     Start-Process -FilePath $exe -ArgumentList "--dry-run"
 }
