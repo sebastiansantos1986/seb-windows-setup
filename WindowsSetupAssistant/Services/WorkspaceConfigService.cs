@@ -15,6 +15,7 @@ using System.IO;
 using System.Linq;
 using System.Net.Http;
 using System.Text;
+using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Win32;
@@ -29,10 +30,41 @@ namespace WindowsSetupAssistant.Services
         string? DesktopAppId,
         string[] ShortcutCandidates);
 
+    public sealed record GeoTimeZoneResult(
+        string IanaId,
+        string WindowsTimeZoneId,
+        string City,
+        string Region,
+        string Country,
+        string Provider)
+    {
+        public string PlaceLabel
+        {
+            get
+            {
+                var parts = new List<string>();
+                if (!string.IsNullOrWhiteSpace(City)) parts.Add(City);
+                if (!string.IsNullOrWhiteSpace(Region) && !Region.Equals(City, StringComparison.OrdinalIgnoreCase)) parts.Add(Region);
+                if (parts.Count == 0 && !string.IsNullOrWhiteSpace(Country)) parts.Add(Country);
+                return string.Join(", ", parts);
+            }
+        }
+    }
+
     public sealed class WorkspaceConfigService
     {
         private static readonly HttpClient SharedHttp = new() { Timeout = TimeSpan.FromMinutes(2) };
+        private static readonly HttpClient GeoHttp = CreateGeoHttpClient();
         private readonly Action<string> _log;
+
+        public string? LastDetectedLocationSummary { get; private set; }
+
+        private static HttpClient CreateGeoHttpClient()
+        {
+            var client = new HttpClient { Timeout = TimeSpan.FromSeconds(8) };
+            client.DefaultRequestHeaders.UserAgent.ParseAdd("ForcepointOOBE/2.0");
+            return client;
+        }
 
         public WorkspaceConfigService(Action<string>? log = null)
         {
@@ -190,47 +222,190 @@ namespace WindowsSetupAssistant.Services
 
         // =================================================================
         // 2. Location Services + Automatic Time Zone + Clock Sync
+        //    Tier 1: Enable Windows 11 24H2 native location & tzautoupdate
+        //    Tier 2: HTTPS Geo-IP -> .NET 8 IANA->Windows -> tzutil /s
+        //            (reliable even when Intune/Ethernet blocks lfsvc!)
         // =================================================================
         public async Task<bool> EnableLocationAndAutoTimeZoneAsync(CancellationToken ct = default)
         {
+            bool anySuccess = false;
             try
             {
-                // Enable Windows Location Consent
+                // Tier 1A: Machine-wide Windows Location Consent
                 using (var consent = Registry.LocalMachine.CreateSubKey(
                     @"SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\location", true))
                 {
                     consent?.SetValue("Value", "Allow", RegistryValueKind.String);
                 }
 
-                // Enable Geolocation service configuration
+                // Tier 1B: Interactive user Location Consent (Windows 11 24H2)
+                using (var userConsent = InteractiveUserService.OpenInteractiveUserSubKey(
+                    @"SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\location", writable: true))
+                {
+                    userConsent?.SetValue("Value", "Allow", RegistryValueKind.String);
+                }
+
+                // Tier 1C: Windows 11 Location Sensor Permission Override
+                using (var sensor = Registry.LocalMachine.CreateSubKey(
+                    @"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Sensor\Overrides\{BFA794E4-F964-4FDB-90F6-51056BFE4B44}", true))
+                {
+                    sensor?.SetValue("SensorPermissionState", 1, RegistryValueKind.DWord);
+                }
+
+                // Tier 1D: Geolocation service configuration
                 using (var lfsvc = Registry.LocalMachine.CreateSubKey(
                     @"SYSTEM\CurrentControlSet\Services\lfsvc\Service\Configuration", true))
                 {
                     lfsvc?.SetValue("Status", 1, RegistryValueKind.DWord);
                 }
 
-                // Enable Auto Time Zone Updater (Start = 3 Manual/Triggered, standard Windows 11 auto setting)
+                // Tier 1E: Auto Time Zone Updater (Start = 3 Manual/Triggered)
                 using (var tzAuto = Registry.LocalMachine.OpenSubKey(
                     @"SYSTEM\CurrentControlSet\Services\tzautoupdate", writable: true))
                 {
                     tzAuto?.SetValue("Start", 3, RegistryValueKind.DWord);
                 }
 
-                // Ensure services are started & resync Windows Time
+                // Start native services
                 await RunQuickToolAsync("sc.exe", "config lfsvc start= demand", ct);
                 await RunQuickToolAsync("sc.exe", "start lfsvc", ct);
                 await RunQuickToolAsync("sc.exe", "start tzautoupdate", ct);
+                await RunQuickToolAsync("sc.exe", "config w32time start= auto", ct);
                 await RunQuickToolAsync("sc.exe", "start w32time", ct);
-                await RunQuickToolAsync("w32tm.exe", "/resync /force", ct);
-
-                _log($"       INFO Location Services & Automatic Time Zone enabled (Current: {TimeZoneInfo.Local.DisplayName})");
-                return true;
+                anySuccess = true;
             }
             catch (Exception ex)
             {
-                _log($"       WARN Location/Time Zone configuration warning: {ex.Message}");
-                return false;
+                _log($"       WARN Native Location/Time Zone registry step: {ex.Message}");
             }
+
+            // Tier 2: Reliable HTTPS Geo-IP detection -> tzutil /s
+            try
+            {
+                var geo = await DetectTimeZoneByIpAsync(ct);
+                if (geo != null)
+                {
+                    bool setOk = await SetTimeZoneAsync(geo.WindowsTimeZoneId, ct);
+                    string place = string.IsNullOrWhiteSpace(geo.PlaceLabel) ? geo.IanaId : geo.PlaceLabel;
+                    if (setOk)
+                    {
+                        LastDetectedLocationSummary = $"{place} ({geo.WindowsTimeZoneId})";
+                        _log($"       INFO Geo-IP ({geo.Provider}) detected {place} [{geo.IanaId}] -> set time zone to {geo.WindowsTimeZoneId}");
+                        anySuccess = true;
+                    }
+                    else
+                    {
+                        _log($"       WARN Geo-IP detected {geo.WindowsTimeZoneId} ({place}), but tzutil failed");
+                    }
+                }
+                else
+                {
+                    // Fallback: still resync Windows Time
+                    await RunQuickToolAsync("w32tm.exe", "/resync /force", ct);
+                    TimeZoneInfo.ClearCachedData();
+                    LastDetectedLocationSummary = TimeZoneInfo.Local.Id;
+                    _log($"       INFO Location Services & Auto Time Zone enabled (Current: {TimeZoneInfo.Local.DisplayName})");
+                }
+            }
+            catch (Exception ex)
+            {
+                _log($"       WARN Geo-IP time zone detection warning: {ex.Message}");
+                await RunQuickToolAsync("w32tm.exe", "/resync /force", ct);
+            }
+
+            return anySuccess;
+        }
+
+        public async Task<GeoTimeZoneResult?> DetectTimeZoneByIpAsync(CancellationToken ct = default)
+        {
+            // Provider 1: GeoJS (Cloudflare-backed, HTTPS, no API key)
+            var r = await TryGeoJsAsync(ct);
+            if (r != null) return r;
+
+            // Provider 2: ipwho.is (HTTPS, no API key)
+            r = await TryIpWhoIsAsync(ct);
+            if (r != null) return r;
+
+            // Provider 3: ipapi.co (HTTPS, no API key)
+            r = await TryIpApiCoAsync(ct);
+            return r;
+        }
+
+        private static async Task<GeoTimeZoneResult?> TryGeoJsAsync(CancellationToken ct)
+        {
+            try
+            {
+                using var resp = await GeoHttp.GetAsync("https://get.geojs.io/v1/ip/geo.json", ct);
+                if (!resp.IsSuccessStatusCode) return null;
+                using var doc = JsonDocument.Parse(await resp.Content.ReadAsStringAsync(ct));
+                var root = doc.RootElement;
+                string? iana = GetJsonString(root, "timezone");
+                if (string.IsNullOrWhiteSpace(iana)) return null;
+                if (!TimeZoneInfo.TryConvertIanaIdToWindowsId(iana, out string? winId) || string.IsNullOrWhiteSpace(winId))
+                    return null;
+                return new GeoTimeZoneResult(
+                    iana, winId,
+                    GetJsonString(root, "city") ?? "",
+                    GetJsonString(root, "region") ?? "",
+                    GetJsonString(root, "country") ?? "",
+                    "geojs.io");
+            }
+            catch { return null; }
+        }
+
+        private static async Task<GeoTimeZoneResult?> TryIpWhoIsAsync(CancellationToken ct)
+        {
+            try
+            {
+                using var resp = await GeoHttp.GetAsync("https://ipwho.is/", ct);
+                if (!resp.IsSuccessStatusCode) return null;
+                using var doc = JsonDocument.Parse(await resp.Content.ReadAsStringAsync(ct));
+                var root = doc.RootElement;
+                if (root.TryGetProperty("success", out var okProp) && okProp.ValueKind == JsonValueKind.False)
+                    return null;
+                string? iana = null;
+                if (root.TryGetProperty("timezone", out var tzObj) && tzObj.ValueKind == JsonValueKind.Object)
+                    iana = GetJsonString(tzObj, "id");
+                if (string.IsNullOrWhiteSpace(iana)) return null;
+                if (!TimeZoneInfo.TryConvertIanaIdToWindowsId(iana, out string? winId) || string.IsNullOrWhiteSpace(winId))
+                    return null;
+                return new GeoTimeZoneResult(
+                    iana, winId,
+                    GetJsonString(root, "city") ?? "",
+                    GetJsonString(root, "region") ?? "",
+                    GetJsonString(root, "country") ?? "",
+                    "ipwho.is");
+            }
+            catch { return null; }
+        }
+
+        private static async Task<GeoTimeZoneResult?> TryIpApiCoAsync(CancellationToken ct)
+        {
+            try
+            {
+                using var resp = await GeoHttp.GetAsync("https://ipapi.co/json/", ct);
+                if (!resp.IsSuccessStatusCode) return null;
+                using var doc = JsonDocument.Parse(await resp.Content.ReadAsStringAsync(ct));
+                var root = doc.RootElement;
+                string? iana = GetJsonString(root, "timezone");
+                if (string.IsNullOrWhiteSpace(iana)) return null;
+                if (!TimeZoneInfo.TryConvertIanaIdToWindowsId(iana, out string? winId) || string.IsNullOrWhiteSpace(winId))
+                    return null;
+                return new GeoTimeZoneResult(
+                    iana, winId,
+                    GetJsonString(root, "city") ?? "",
+                    GetJsonString(root, "region") ?? "",
+                    GetJsonString(root, "country_name") ?? "",
+                    "ipapi.co");
+            }
+            catch { return null; }
+        }
+
+        private static string? GetJsonString(JsonElement obj, string propName)
+        {
+            if (obj.TryGetProperty(propName, out var prop) && prop.ValueKind == JsonValueKind.String)
+                return prop.GetString();
+            return null;
         }
 
         public async Task<bool> SetTimeZoneAsync(string windowsTimeZoneId, CancellationToken ct = default)
@@ -239,6 +414,8 @@ namespace WindowsSetupAssistant.Services
             int exit = await RunQuickToolAsync("tzutil.exe", $"/s \"{windowsTimeZoneId}\"", ct);
             if (exit == 0)
             {
+                await RunQuickToolAsync("sc.exe", "config w32time start= auto", ct);
+                await RunQuickToolAsync("sc.exe", "start w32time", ct);
                 await RunQuickToolAsync("w32tm.exe", "/resync /force", ct);
                 TimeZoneInfo.ClearCachedData();
                 _log($"       INFO Time zone set to: {windowsTimeZoneId}");
@@ -249,6 +426,7 @@ namespace WindowsSetupAssistant.Services
 
         public async Task<bool> ResyncClockAsync(CancellationToken ct = default)
         {
+            await RunQuickToolAsync("sc.exe", "config w32time start= auto", ct);
             await RunQuickToolAsync("sc.exe", "start w32time", ct);
             int exit = await RunQuickToolAsync("w32tm.exe", "/resync /force", ct);
             return exit == 0;

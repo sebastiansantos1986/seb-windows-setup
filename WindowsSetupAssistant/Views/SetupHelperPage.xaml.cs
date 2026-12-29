@@ -329,6 +329,7 @@ namespace WindowsSetupAssistant.Views
             _suppressTzChange = true;
             try
             {
+                TimeZoneInfo.ClearCachedData();
                 var zones = TimeZoneInfo.GetSystemTimeZones()
                     .Select(tz => new TzItem(tz.Id, tz.DisplayName))
                     .ToList();
@@ -366,19 +367,26 @@ namespace WindowsSetupAssistant.Views
 
         private async void SyncClock_Click(object sender, RoutedEventArgs e)
         {
-            LocationStatusText.Text = "Syncing Windows clock & location...";
+            LocationStatusText.Text = "Detecting location & syncing Windows clock...";
             if (_mainWindow.DryRun)
             {
                 await Task.Delay(400);
-                LocationStatusText.Text = "Location Services ON · Synced (simulated)";
+                var geo = await _workspace.DetectTimeZoneByIpAsync();
+                string geoPlace = geo == null ? "" : (string.IsNullOrWhiteSpace(geo.PlaceLabel) ? geo.IanaId : geo.PlaceLabel);
+                LocationStatusText.Text = geo != null
+                    ? $"Detected {geoPlace} ({geo.WindowsTimeZoneId}) · dry-run preview"
+                    : "Location Services ON · Synced (simulated)";
                 return;
             }
 
             await _workspace.EnableLocationAndAutoTimeZoneAsync();
             bool ok = await _workspace.ResyncClockAsync();
+            string detected = !string.IsNullOrWhiteSpace(_workspace.LastDetectedLocationSummary)
+                ? $"Detected {_workspace.LastDetectedLocationSummary}"
+                : "Location Services ON";
             LocationStatusText.Text = ok
-                ? "Location Services ON · Clock synced"
-                : "Location Services ON · Sync queued";
+                ? $"{detected} · Clock synced"
+                : $"{detected} · Sync queued";
             PopulateTimeZones();
             UpdateClockText();
         }
